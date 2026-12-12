@@ -9,18 +9,18 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-A = 1.0 / 12.0               # параметр A варианта 8
-B = 1.0 / 20.0               # параметр B варианта 8
-XI = Fraction(1, 12)         # параметр xi = c2 варианта 8 (точная дробь)
+A = 1.0 / 12.0
+B = 1.0 / 20.0
+XI = Fraction(1, 12)
 
-X0 = 0.0                     # левый конец отрезка
-XK = math.pi                 # правый конец отрезка x_k = pi
-Y0 = np.array([B * math.pi, A * math.pi])   # y1(0) = B*pi, y2(0) = A*pi
+X0 = 0.0
+XK = math.pi
+Y0 = np.array([B * math.pi, A * math.pi])
 
-EPS_TOTAL = 1e-4             # допустимая полная погрешность (часть 1)
-RHO_LOCAL = 1e-5             # допустимая локальная погрешность (часть 2)
+EPS_TOTAL = 1e-4
+RHO_LOCAL = 1e-5
 
-OMEGA = math.sqrt(A * B)     # частота колебаний точного решения
+OMEGA = math.sqrt(A * B)
 
 
 class RightHandSide:
@@ -101,14 +101,7 @@ def norm(v):
 
 
 def initial_step(f, s, x0, y0, xk, eps):
-    """Алгоритм выбора начального шага (стр. 15 методички), шаги a)-e).
-
-    a) f(x0, y0);
-    b) Delta = (1/max(|x0|,|xk|))^(s+1) + ||f(x0,y0)||^(s+1);
-    c) h = (eps/Delta)^(1/(s+1)).
-    Если компоненты f(x0,y0) нулевые - добавляются шаги d), e):
-    d) шаг Эйлера длиной h; e) повтор a)-c) в новой точке, берём меньший h.
-    """
+    """Алгоритм выбора начального шага."""
     def step_from(fv):
         delta = (1.0 / max(abs(x0), abs(xk))) ** (s + 1) + norm(fv) ** (s + 1)
         return (eps / delta) ** (1.0 / (s + 1))
@@ -125,7 +118,6 @@ def initial_step(f, s, x0, y0, xk, eps):
 def runge_total_error(f, scheme, N):
     """
     ybar - решение с шагом h = (xk-x0)/N,  ytil - решение с шагом h/2.
-
     """
     s = scheme.order
     xs, ybar = integrate_fixed(f, scheme, X0, Y0, XK, N)
@@ -156,18 +148,7 @@ def integrate_fixed(f, scheme, x0, y0, xk, N):
 
 
 def solve_constant_step(f, scheme, eps, allow_enlarge=True):
-    """Алгоритм решения задачи Коши с постоянным шагом и заданной точностью eps.
-
-    1. h0 - по алгоритму выбора начального шага; N = ceil((xk-x0)/h0),
-       шаг подправляется до h = (xk-x0)/N, чтобы попасть ровно в xk.
-    2. Решение с шагом h (ybar) и h/2 (ytil); оценка Rtil по (68).
-    3. Если |Rtil| > eps - точность не достигнута, h := h/2 (N := 2N), повтор.
-    4. Если |Rtil| <= eps - точность достигнута; по формуле (72) считаем
-       шаг h_eps, который ещё сохранит точность, и пробуем увеличить шаг;
-       если после увеличения точность потеряна - возвращаемся к последнему
-       удачному шагу.
-    Ответ - ytil (как более точное значение), оценка его погрешности - Rtil.
-    """
+    """Алгоритм решения задачи Коши с постоянным шагом и заданной точностью eps """
     s = scheme.order
     L = XK - X0
     f.calls = 0
@@ -179,7 +160,7 @@ def solve_constant_step(f, scheme, eps, allow_enlarge=True):
         xs, ybar, ytil, Rbar, Rtil = runge_total_error(f, scheme, N)
         est = norm(Rtil[-1])
         diff_last = norm(ytil[-1] - ybar[-1])
-        # формула (72): шаг h_eps для решения ytil; рабочий (крупный) шаг = 2*h_eps
+        # шаг h_eps для решения ytil; рабочий (крупный) шаг = 2*h_eps
         h_eps = 0.5 * h * ((2 ** s - 1) * eps / diff_last) ** (1.0 / s) \
             if diff_last > 0 else float("inf")
         ok = est <= eps
@@ -199,8 +180,8 @@ def solve_constant_step(f, scheme, eps, allow_enlarge=True):
             N *= 2                       # точность не достигнута: h := h/2
     accepted["h0"] = h0
     accepted["log"] = log
-    accepted["calls_total"] = f.calls                       # вся процедура
-    accepted["calls_final"] = 3 * accepted["N"] * scheme.stages   # пара прогонов
+    accepted["calls_total"] = f.calls
+    accepted["calls_final"] = 3 * accepted["N"] * scheme.stages
     return accepted
 
 
@@ -215,7 +196,7 @@ def solve_auto_step(f, scheme, rho_tol, h_start=None):
     rec = dict(x=[], h=[], rho=[], l_true=[], ratio=[], case=[])
     rejected = 0
     while XK - x > 1e-13:
-        if x + h > XK:                      # не выходим за правый конец
+        if x + h > XK:
             h = XK - x
         f0 = f(x, y)                        # общее для обеих оценок k1
         while True:
@@ -246,7 +227,7 @@ def solve_auto_step(f, scheme, rho_tol, h_start=None):
 
 
 def observed_order(f, scheme, Ns=(8, 16, 32, 64, 128)):
-    """Проверка порядка схемы: p ~ log2(e_N / e_2N) для глобальной ошибки в x_k."""
+    """Проверка порядка схемы: p примерно log2(e_N / e_2N) для глобальной ошибки в x_k."""
     errs = []
     for N in Ns:
         _, ys = integrate_fixed(f, scheme, X0, Y0, XK, N)
@@ -270,7 +251,7 @@ def plot_total_error(f, scheme, N, ax, tag):
     ax.legend(fontsize=8)
 
 
-# ---------- вспомогательные функции для красивого вывода ----------
+# ---------- вспомогательные функции----------
 def print_header(title):
     print()
     print("=" * 78)
@@ -286,7 +267,6 @@ def print_subheader(title):
 
 
 def fmt_sci(x, digits=4):
-    """Форматирование числа в научном стиле."""
     if x is None or (isinstance(x, float) and (math.isnan(x) or math.isinf(x))):
         return str(x)
     return f"{x:.{digits}e}"
@@ -301,12 +281,12 @@ def main():
     out = dict(coeffs=dict(a21=str(a21), b1=str(b1), b2=str(b2)),
                exact_end=exact(XK).tolist())
 
-    # =================================================================
+
     print_header("ЗАДАЧА КОШИ ДЛЯ СОДУ. ВАРИАНТ 8")
-    # =================================================================
+
     print()
     print("  Система:")
-    print("      y1' =  A*y2,    y2' = -B*y1,")
+    print(" y1' =  A*y2,    y2' = -B*y1,")
     print("      y1(0) = B*pi,   y2(0) = A*pi,    x in [0, pi]")
     print()
     print(f"  Параметры:  A = 1/12 ≈ {A:.6f},   B = 1/20 = {B:.6f}")
@@ -319,9 +299,9 @@ def main():
     print()
     print(f"  Точное решение в x = π:  y(π) = ({exact(XK)[0]:.6f}, {exact(XK)[1]:.6f})")
 
-    # =================================================================
+
     print_header("РАЗДЕЛ 1. ТАБЛИЦА БУТЧЕРА И СХЕМЫ")
-    # =================================================================
+
     print()
     print(f"  Параметр ξ = c2 = {XI} = {float(XI):.6f}")
     print()
@@ -345,9 +325,9 @@ def main():
     print("      a21 = 1/2, a32 = 1/2, a43 = 1")
     print("      b = [1/6, 1/3, 1/3, 1/6]")
 
-    # =================================================================
+
     print_header("РАЗДЕЛ 2. ПРОВЕРКА ПОРЯДКА СХЕМ")
-    # =================================================================
+
     out["order_check"] = {}
     for sc in schemes:
         errs, p = observed_order(f, sc)
@@ -363,9 +343,9 @@ def main():
         print()
         print(f"      Средний наблюдаемый порядок: {np.mean(p):.3f} (теоретический: {sc.order})")
 
-    # =================================================================
+
     print_header("РАЗДЕЛ 3. МЕТОД С ПОСТОЯННЫМ ШАГОМ (часть 1.2)")
-    # =================================================================
+
     out["constant"] = {}
     fig, axs = plt.subplots(2, 2, figsize=(12, 8))
     for col, sc in enumerate(schemes):
@@ -410,9 +390,9 @@ def main():
 
     fig.tight_layout(); fig.savefig("fig_total_error.png", dpi=130); plt.close(fig)
 
-    # =================================================================
+
     print_header("РАЗДЕЛ 4. МЕТОД С АВТОМАТИЧЕСКИМ ВЫБОРОМ ШАГА (часть 2.1)")
-    # =================================================================
+
     print()
     print(f"  Допустимая локальная погрешность: ρ = {RHO_LOCAL:.0e}")
     print()
@@ -502,9 +482,9 @@ def main():
     ax.set_title("Объём вычислений (автоматический шаг)"); ax.legend()
     fig.tight_layout(); fig.savefig("fig_theta.png", dpi=130); plt.close(fig)
 
-    # =================================================================
+
     print_header("ИТОГОВОЕ СРАВНЕНИЕ СХЕМ")
-    # =================================================================
+
     print()
     print("  Постоянный шаг (ε = 1e-4):")
     print("      Схема                    N      h          ист. погр.   вызовов f")
